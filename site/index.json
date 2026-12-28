@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "title": {
+    "en": "SCNet Connect Plus",
+    "zh": "SCNet Connect Plus 插件源"
+  },
+  "description": {
+    "en": "Personal DSH plugin index for dsh-scnet-connect-plus",
+    "zh": "dsh-scnet-connect-plus 的个人插件索引源"
+  },
+  "metadata": {
+    "categories": {
+      "developer-tools": {
+        "title": {
+          "en": "Developer Tools",
+          "zh": "开发者工具"
+        }
+      }
+    },
+    "labels": {
+      "scnet": {
+        "title": {
+          "en": "SCNet",
+          "zh": "超算互联网"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-scnet-connect-plus",
+      "title": {
+        "en": "SCNet Connect Plus",
+        "zh": "超算互联网 Connect Plus"
+      },
+      "description": {
+        "en": "SCNet provider for DSH with SMS/password/API Key login, pi-ai 1.11 compat fix, connectivity diagnostics and upstream session import.",
+        "zh": "把超算互联网 SCNet 接入 DSH：短信/账号密码/API Key 三渠道登录，修复工具调用兼容问题，含连通性诊断与上游会话导入。"
+      },
+      "icon": "icons/dsh-scnet-connect-plus.svg",
+      "author": "mr-shaven (based on Phoeky/dsh-scnet-connect)",
+      "homepage": "https://github.com/mr-shaven/dsh-scnet-connect-plus#readme",
+      "repository": {
+        "url": "https://github.com/mr-shaven/dsh-scnet-connect-plus"
+      },
+      "metadata": {
+        "category": "developer-tools",
+        "labels": [
+          "scnet"
+        ]
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "publishTimestamp": 1798428461,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/mr-shaven/dsh-scnet-connect-plus",
+            "commit": "0000000000000000000000000000000000000000"
+          },
+          "engines": {
+            "node": "^22.19.0 || >=24.0.0",
+            "dsh": ">=0.3.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
