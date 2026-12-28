@@ -25,12 +25,17 @@
 5. **从上游一键导入登录态**（`POST /plugins/dsh-scnet-connect-plus/import-upstream`）
    - 复制上游 `~/.dsh/scnet-session.json` 与 `scnet-api-key.json` 到本插件独立文件（不覆盖本插件已有数据、不删除上游文件），免重复短信/密码登录。
 
-6. **默认注册网关全部实时模型**（1.0.5 起）
+6. **会话中只显示勾选的模型**（1.0.6 起）
+   - 网关 32 个模型全部可供勾选，但会话模型选择器默认只展示 **SCNet-Max + GLM-5.3-Flash**（这两个最有额度保证）。
+   - 设置页「模型」区每个模型前有勾选框，勾选哪些，会话下拉就只显示哪些（SCNet-Max 始终兜底保留）；取消全部勾选才恢复「展示全部 32 个模型」。
+   - 勾选结果持久化在 `$DSH_HOME/scnet-connect-plus-preferences.json`，无需重启即时生效。
+
+7. **默认注册网关全部实时模型**（1.0.5 起）
    - 不再受本地客户端目录 `priceLabel=free` 限制，启动即同步 `GET /api/llm/v1/models` 的 32 个模型（包含 GLM-5.3-Flash、GLM-5.4、Qwen4-Max 等），只要账号有对应额度即可在模型选择器里使用。
    - 设置页「只显示免费模型」开关可退回仅 SCNet-Max；「检查登录」会刷新各账号免费额度与领取状态。
    - `/status` 改为秒回：不再在每次打开设置页时串行校验全部账号会话，登录有效性检查由「检查登录」按钮显式触发。
 
-7. **完全隔离的持久化**
+8. **完全隔离的持久化**
    - provider：`scnet-plus`；路由前缀：`/plugins/dsh-scnet-connect-plus`。
    - 会话：`scnet-connect-plus-session.json`；API Key：`scnet-connect-plus-api-key.json`；状态/偏好/用量/网关模型缓存均带 `plus` 前缀。
 
