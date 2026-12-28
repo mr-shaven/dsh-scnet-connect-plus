@@ -27,25 +27,22 @@ globalThis.fetch = async (input, init = {}) => {
     if (mode === 'bad-key') return json({ error: 'Authentication Failed' }, { status: 401 });
     return json({ data: [{ id: 'SCNet-Max' }] });
   }
-  if (url.includes('/sso/auth/login.action')) {
+  if (url.includes('/ac/api/auth/loginDesktopClient.action')) {
     const p = new URLSearchParams(body);
-    if (p.get('mode') === '0') {
-      assert.equal(p.get('userName'), 'passuser');
-      assert.equal(p.get('encrypted'), 'true');
-      // 密码必须是 RSA 加密后的 base64，绝不能是明文
-      const enc = p.get('password') || '';
-      assert.notEqual(enc, 'secret');
-      assert.ok(enc.length > 40 && /^[A-Za-z0-9+/=]+$/.test(enc), 'password should be RSA-encrypted base64');
-      if (mode === 'bad-password') return json({ code: '401', msg: 'Username or password is incorrect' });
-      return json({ code: '0', data: '/ac/api/auth/loginSsoRedirect.action?ticket=t-9' });
-    }
-    throw new Error('unexpected sso mode: ' + p.get('mode'));
-  }
-  if (url.includes('/ac/api/auth/loginSsoRedirect.action')) {
+    assert.equal(p.get('encrypted'), 'true');
+    const enc = p.get('password') || '';
+    assert.notEqual(enc, 'secret');
+    assert.notEqual(enc, 'wrong');
+    assert.ok(enc.length >= 80 && /^[A-Za-z0-9+/=]+$/.test(enc), 'password should be RSA-encrypted base64');
+    if (mode === 'bad-password') return json({ code: '1014', msg: 'user not exits or password is not correct' });
     const headers = new Headers();
     headers.append('set-cookie', 'jsessionid=js-9; Path=/');
     headers.append('set-cookie', 'Token=tok-9; Path=/');
-    return new Response('', { status: 200, headers });
+    headers.append('content-type', 'application/json');
+    return new Response(JSON.stringify({ code: '0', data: { 'X-Jwt-Access-Token': 'jwt-9', id: '9', userName: 'passuser' } }), {
+      status: 200,
+      headers,
+    });
   }
   if (url.includes('/acx/user/users/current-user-info')) {
     return json({ code: '0', data: { id: 9, userName: 'passuser', mobilephoneNum: '139****0009' } });

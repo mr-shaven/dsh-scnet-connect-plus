@@ -42,23 +42,20 @@ globalThis.fetch = async (input, init = {}) => {
     if (probeMode === 'network') throw new TypeError('fetch failed');
     return json({ data: [{ id: 'SCNet-Max' }] });
   }
-  if (url.includes('/sso/auth/login.action')) {
+  if (url.includes('/ac/api/auth/loginDesktopClient.action')) {
     const p = new URLSearchParams(body);
-    if (p.get('mode') !== '0') throw new Error('expected password mode=0');
-    // 平台已改为 RSA 加密，明文密码会被拒（password decryption failed）
-    if (p.get('password') === 'wrong' || p.get('password') === 'secret') {
-      return json({ code: '1023', msg: 'password decryption failed' });
+    assert.equal(p.get('encrypted'), 'true');
+    const enc = p.get('password') || '';
+    assert.notEqual(enc, 'wrong');
+    assert.notEqual(enc, 'secret');
+    if (pwdMode === 'bad' || p.get('username') !== '18874450730' && p.get('username') !== 'passuser' || !/^[A-Za-z0-9+/=]{80,}$/.test(enc)) {
+      return json({ code: '1014', msg: 'user not exits or password is not correct' });
     }
-    if (pwdMode === 'bad' || p.get('userName') !== 'passuser' || !/^[A-Za-z0-9+/=]{40,}$/.test(p.get('password') || '')) {
-      return json({ code: '401', msg: 'Username or password is incorrect' });
-    }
-    return json({ code: '0', data: '/ac/api/auth/loginSsoRedirect.action?ticket=t-9' });
-  }
-  if (url.includes('/ac/api/auth/loginSsoRedirect.action')) {
     const headers = new Headers();
     headers.append('set-cookie', 'jsessionid=js-9; Path=/');
     headers.append('set-cookie', 'Token=tok-9; Path=/');
-    return new Response('', { status: 200, headers });
+    headers.append('content-type', 'application/json');
+    return new Response(JSON.stringify({ code: '0', data: { 'X-Jwt-Access-Token': 'jwt-9', id: '9', userName: 'passuser' } }), { status: 200, headers });
   }
   if (url.includes('/acx/user/users/current-user-info')) {
     return json({ code: '0', data: { id: 9, userName: 'passuser' } });
@@ -143,6 +140,10 @@ try {
   check('API Key 表单分支存在', /mode === 'apiKey'/.test(client) && client.includes("'api-key-form'"), true);
   check('三渠道标签按钮存在', client.includes("['sms', '手机号 + 短信']") && client.includes("['password', '账号 + 密码']") && client.includes("['apiKey', 'API Key']"), true);
   check('API Key 来源徽标', client.includes('控制台 API Key'), true);
+
+  console.log('\n7. Token 用量监听（DSH 0.4 全局 waterfall）');
+  const entrySource = fs.readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8');
+  check('llm/stream 监听带 global:true', /ctx\.on\?\.\(\s*'llm\/stream'[\s\S]{0,1800}?\{ global: true \}/.test(entrySource), true);
 } finally {
   globalThis.fetch = realFetch;
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });

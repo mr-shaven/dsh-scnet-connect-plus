@@ -11,8 +11,9 @@
    - 保留 `maxTokensField: 'max_tokens'` 与 1M 上下文 / 131072 输出。
 
 2. **账号 + 密码登录**（设置页「账号 + 密码」标签）
-   - 走桌面客户端同款 `POST /ac/api/auth/loginDesktopClient.action`（`encrypted=true`），用返回的 `X-Jwt-Access-Token` 经 `loginDesktopClientByToken.action` 换网页会话 Cookie，再换活动 `sk-` Key。
-   - 密码只用于当次登录，不落盘、不回显；纳入原有多账号池、免费额度查询与每日福利。
+   - 走桌面客户端同款 `POST /ac/api/auth/loginDesktopClient.action`（`encrypted=true`），密码用平台登录页内置 RSA 公钥按 JSEncrypt.encryptLong 同格式加密后提交；成功响应的 Set-Cookie（jsessionid + Token）直接用于校验会话并换活动 `sk-` Key，不需要图形验证码。
+   - 实测（2026-12-28）平台已拒绝明文密码（`password decryption failed`），必须加密提交。
+   - 密码只用于当次登录，不落盘、不回显；请用英文半角输入符号（`~` 与全角 `～` 不同）。纳入原有多账号池、免费额度查询与每日福利。
 
 3. **控制台 API Key 直连**（设置页「API Key」标签）
    - 粘贴 `sk-…` 即可使用，独立以 0600 权限保存在 `$DSH_HOME/scnet-connect-plus-api-key.json`，可与账号池并存、独立清除。
