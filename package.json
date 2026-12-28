@@ -1,6 +1,6 @@
 {
   "name": "dsh-scnet-connect-plus",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "SCNet Connect Plus：免客户端短信/账号密码/API Key 三渠道登录，对齐 DSH 内置 pi-ai 请求构造，含凭据迁移与连通性诊断",
   "type": "module",
   "main": "./lib/index.js",
@@ -53,7 +53,7 @@
     "check:fetch": "node tools/check-fetch.mjs && node tools/check-classify.mjs && node tools/check-interrupt.mjs",
     "check:http": "node tools/check-http.mjs && node tools/check-route-auth.mjs",
     "check:image-budget": "node tools/check-image-budget.mjs",
-    "check:login": "node tools/check-login.mjs && node tools/check-password-apikey.mjs && node tools/check-plus-features.mjs && node tools/check-catalog-speed.mjs && node tools/check-model-selection.mjs",
+    "check:login": "node tools/check-login.mjs && node tools/check-password-apikey.mjs && node tools/check-plus-features.mjs && node tools/check-catalog-speed.mjs && node tools/check-model-selection.mjs && node tools/check-model-routing.mjs",
     "check:usage": "node tools/check-usage.mjs",
     "check:catalog": "node tools/check-catalog.mjs",
     "check:benefits": "node tools/check-benefits.mjs",
