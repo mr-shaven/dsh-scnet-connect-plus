@@ -23,6 +23,8 @@ check('按最早到期优先选号', benefits.includes('a.modelExpiryMs - b.mode
 check('无专属额度时回退常规路由', benefits.includes("reason: 'no-model-credit-fallback'"), true);
 check('index 使用 resolveRouteForModel', entry.includes('benefits.resolveRouteForModel({'), true);
 check('status 暴露 modelAccounts', entry.includes('modelAccounts: (() => {'), true);
+check('guardModelStream 不对非 SCNet-Max 提前返回', /const guardModelStream = \(rawStream, modelId\) => \{\s*if \(typeof modelId !== 'string'\) return rawStream;/.test(entry), true);
+check('GLM-5.3-Flash 计划文本自动重试', entry.includes('looksLikeToolIntent') && entry.includes('GLM_RETRY_NUDGE') && entry.includes('maxModelRetries = isGlmFlash ? 2 : 0'), true);
 
 console.log('\n2. 设置页展示账号可用额度');
 check('客户端读取 modelAccounts', client.includes('const modelAccounts = (data && data.modelAccounts) || {};'), true);
