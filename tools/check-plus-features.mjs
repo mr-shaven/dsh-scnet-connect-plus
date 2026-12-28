@@ -33,6 +33,7 @@ function check(label, actual, expected) {
 
 const realFetch = globalThis.fetch;
 let probeMode = 'ok';
+let pwdMode = 'ok';
 globalThis.fetch = async (input, init = {}) => {
   const url = String(input);
   const body = String(init.body ?? '');
@@ -41,12 +42,19 @@ globalThis.fetch = async (input, init = {}) => {
     if (probeMode === 'network') throw new TypeError('fetch failed');
     return json({ data: [{ id: 'SCNet-Max' }] });
   }
-  if (url.includes('/ac/api/auth/loginDesktopClient.action')) {
+  if (url.includes('/sso/auth/login.action')) {
     const p = new URLSearchParams(body);
-    if (p.get('password') === 'wrong') return json({ code: '401', msg: 'Username or password is incorrect' }, 401);
-    return json({ code: '0', data: { 'X-Jwt-Access-Token': 'jwt-u-9', id: '9' } });
+    if (p.get('mode') !== '0') throw new Error('expected password mode=0');
+    // 平台已改为 RSA 加密，明文密码会被拒（password decryption failed）
+    if (p.get('password') === 'wrong' || p.get('password') === 'secret') {
+      return json({ code: '1023', msg: 'password decryption failed' });
+    }
+    if (pwdMode === 'bad' || p.get('userName') !== 'passuser' || !/^[A-Za-z0-9+/=]{40,}$/.test(p.get('password') || '')) {
+      return json({ code: '401', msg: 'Username or password is incorrect' });
+    }
+    return json({ code: '0', data: '/ac/api/auth/loginSsoRedirect.action?ticket=t-9' });
   }
-  if (url.includes('/ac/api/auth/loginDesktopClientByToken.action')) {
+  if (url.includes('/ac/api/auth/loginSsoRedirect.action')) {
     const headers = new Headers();
     headers.append('set-cookie', 'jsessionid=js-9; Path=/');
     headers.append('set-cookie', 'Token=tok-9; Path=/');
@@ -112,16 +120,29 @@ try {
   check('二次导入幂等不覆盖', again.ok, false);
 
   console.log('\n5. 账号密码与控制台 API Key 渠道');
+  pwdMode = 'bad';
   const badPwd = await login.loginWithPassword({ username: 'passuser', password: 'wrong' });
   check('错误密码拒绝', badPwd.ok, false);
   check('中文错误', badPwd.error, '账号或密码不正确');
+  pwdMode = 'ok';
   const goodPwd = await login.loginWithPassword({ username: 'passuser', password: 'secret', setAsPreferred: true });
   check('密码登录成功', goodPwd.ok, true);
   check('换到活动 key', login.currentKey(), 'sk-password-derived-99999');
   check('via=password', goodPwd.via, 'password');
   check('API Key 保存', (await login.setApiKey('sk-console-12345')).ok, true);
   check('账号池 key 仍优先', login.currentKey(), 'sk-password-derived-99999');
+  check('手工 API Key 已保存', login.apiKeyInfo()?.key, 'sk-console-12345');
   check('清除 API Key', (await login.clearApiKey()).apiKeyConfigured, false);
+
+  console.log('\n6. 设置页侧边栏 UI 分支');
+  const client = fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8');
+  check('卡片标题为 SCNet Connect Plus', client.includes("h('h3', { style: styles.title }, 'SCNet Connect Plus')"), true);
+  check('设置菜单标签为 SCNet Connect Plus', /SETTINGS_LABEL = 'SCNet Connect Plus'/.test(client), true);
+  check('设置菜单 id 独立', /SECTION_ID = 'scnet-connect-plus'/.test(client), true);
+  check('账号+密码表单分支存在', /mode === 'password'/.test(client) && client.includes("'password-form'"), true);
+  check('API Key 表单分支存在', /mode === 'apiKey'/.test(client) && client.includes("'api-key-form'"), true);
+  check('三渠道标签按钮存在', client.includes("['sms', '手机号 + 短信']") && client.includes("['password', '账号 + 密码']") && client.includes("['apiKey', 'API Key']"), true);
+  check('API Key 来源徽标', client.includes('控制台 API Key'), true);
 } finally {
   globalThis.fetch = realFetch;
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
