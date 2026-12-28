@@ -1,0 +1,16 @@
+node_modules/
+.research/
+*.log
+.DS_Store
+# 本机排障产物（沙箱 ACL 备份、外部工具缓存），不应入库
+.acl-recovery/
+.workbuddy/
+
+# 内部逆向/验证记录，不随仓库分发
+docs/
+
+# 本地审查/验证用的临时 DSH_HOME 与 schema 快照
+.review/
+
+# pnpm 本地 store（`dsh plugin add link:` 在隔离 profile 里装的临时产物）
+.pnpm-store/

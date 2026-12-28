@@ -1,0 +1,28 @@
+# dsh-scnet-connect-plus（SCNet Connect Plus）bundle patch
+#
+# 把插件本体装进 profile：
+#   id   = loader entry id
+#   name = npm 包名（loader 用它 import 入口模块）
+#
+# provider（路由 `scnet-plus`）由 lib/index.js 在 apply() 里动态注册，
+# 不在这里写 provider 配置，避免覆盖用户现有的 llm-pi-ai.providers。
+#
+# 零配置即可用：在设置页用手机号/账号密码登录或粘贴控制台 API Key，自动注册免费模型。
+# 与 Phoeky/dsh-scnet-connect 并行安装：使用独立 provider 路由 `scnet-plus`、独立状态文件与会话数据。
+- insert:
+    - id: scnet-connect-plus
+      name: dsh-scnet-connect-plus
+      config: {}
+      # 全部字段有默认值；需要覆盖时取消对应注释。
+        # apiKey: ''          # 留空 = 使用设置页手机号登录会话（填了会明文存在本文件里）
+        # baseUrl: 'https://api.scnet.cn/api/llm/v1'
+        # modelIds: ''        # 逗号分隔；留空 = 自动注册所有免费模型
+        # modelName: ''       # 仅在只注册一个模型时生效
+        # contextWindow: 0    # 0 = 跟随客户端目录 / 内置默认
+        # maxTokens: 0        # 0 = 跟随客户端目录 / 内置默认
+        # inputImages: true
+        # reasoning: true
+        # verifyWithGateway: true    # 刷新模型时用 GET /models 校验可用性
+        # retryOnTransientErrors: true  # 把 5xx 却自称 invalid_request 的抖动改写成可重试错误
+        # recordUsage: true       # 记录 token 用量（输入/输出/缓存命中），显示在设置页
+        # freeOnly: true           # 只注册免费模型（默认开；设置页切换会覆盖它）

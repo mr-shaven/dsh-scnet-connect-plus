@@ -1,0 +1,76 @@
+{
+  "name": "dsh-scnet-connect-plus",
+  "version": "1.0.0",
+  "description": "SCNet Connect Plus：免客户端短信/账号密码/API Key 三渠道登录，对齐 DSH 内置 pi-ai 请求构造，含凭据迁移与连通性诊断",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "tools",
+    "cordis.patch.yml",
+    "README.md",
+    "screenshots.json"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "scnet",
+    "超算互联网",
+    "model-provider",
+    "scnet-max"
+  ],
+  "license": "LicenseRef-MITNC-1.0",
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm-pi-ai": ">=0.3.0-rc.1",
+    "@deepseek-ai/schemastery": ">=3.18.4 <4.0.0",
+    "@earendil-works/pi-ai": ">=1.9.0 <2.0.0"
+  },
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "check:client": "node tools/check-client.mjs",
+    "check:fetch": "node tools/check-fetch.mjs && node tools/check-classify.mjs && node tools/check-interrupt.mjs",
+    "check:http": "node tools/check-http.mjs && node tools/check-route-auth.mjs",
+    "check:image-budget": "node tools/check-image-budget.mjs",
+    "check:login": "node tools/check-login.mjs && node tools/check-password-apikey.mjs && node tools/check-plus-features.mjs",
+    "check:usage": "node tools/check-usage.mjs",
+    "check:catalog": "node tools/check-catalog.mjs",
+    "check:benefits": "node tools/check-benefits.mjs",
+    "check:registration": "node tools/check-registration.mjs && node tools/check-registration-wiring.mjs",
+    "check:offline": "npm run check:fetch && npm run check:http && npm run check:image-budget && npm run check:login && npm run check:usage && npm run check:catalog && npm run check:benefits && npm run check:registration && npm run check:client"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Phoeky/dsh-scnet-connect-plus.git"
+  },
+  "homepage": "https://github.com/Phoeky/dsh-scnet-connect-plus#readme",
+  "bugs": {
+    "url": "https://github.com/Phoeky/dsh-scnet-connect-plus/issues"
+  },
+  "author": "Phoeky (upstream), local plus fork",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
