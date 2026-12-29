@@ -25,10 +25,11 @@
 5. **从上游一键导入登录态**（`POST /plugins/dsh-scnet-connect-plus/import-upstream`）
    - 复制上游 `~/.dsh/scnet-session.json` 与 `scnet-api-key.json` 到本插件独立文件（不覆盖本插件已有数据、不删除上游文件），免重复短信/密码登录。
 
-6. **GLM-5.3-Flash 稳定性处理**（1.0.9 起）
-   - 实测 GLM-5.3-Flash 在超长上下文（618k tokens）下会出现只输出计划文本不调用工具、甚至重复语气词退化；1.0.8 的“追加提醒重试”会加重退化，已在 1.0.9 移除。
-   - 给 GLM-5.3-Flash 设置 200k 上下文上限（平台目录写 1M），让 DSH 更早压缩上下文，避免进入退化区间；会话过长时建议新开会话。
-   - 修复 `guardModelStream` 对非 SCNet-Max 模型提前返回的问题：GLM-5.3-Flash 等模型现在真正走「按模型额度选号」路由。
+6. **工具调用上下文适配**（1.0.10 起，修复 1.0.9 及以前的「GLM-5.3-Flash 只说不做」根因）
+   - 根因：DSH 0.4 宿主/adapter 会先把请求上下文 `normalizeContext()` 成 transcript 形状——system prompt 与 tools 被折进首条 `role: system` 消息（`toolsAdded`），`context.systemPrompt` / `context.tools` 不再传递；而插件在桌面 profile 里实际解析到的 `@earendil-works/pi-ai@0.85.1` 只认旧字段、忽略 system 消息。结果插件发往 SCNet 的请求**既没有 system prompt，也没有任何 tools**，模型无法发出结构化 tool-call：要么只回一段「我先去查…」的计划文本（本轮直接结束，表现为中断），要么把 `<tool_call>…<arg_key>…` 等原始工具语法当正文吐出来（曾误判为超长上下文退化）。
+   - 修复：`lib/scnet-fetch.js` 新增 `adaptPiContext()`，在两处 api 包装（`withSanitizedContext` / `withRetryFriendlyFetch`）里把 context 适配成「双形状」——既给旧版 pi-ai 补回 `systemPrompt` + `tools`，也给新版 pi-ai 补齐带 `toolsAdded` 的前置 system 消息。请求经真实网关验证：167 个 tools 与 system prompt 均恢复，历史失败轮次的完整上下文重放 toolUse。
+   - 1.0.8 的“追加提醒重试”会加重异常输出，已在 1.0.9 移除；1.0.9 的 GLM-5.3-Flash 200k 上下文上限保留。
+   - `guardModelStream` 对非 SCNet-Max 模型提前返回的问题已修复：GLM-5.3-Flash 等模型真正走「按模型额度选号」路由。
 
 7. **多账号按模型额度自动选号**（1.0.7 起）
    - 调用非 SCNet-Max 模型时，先从各账号的免费额度统计（`credits.activeList`）中找出**该模型余额 > 0** 的账号，按最早到期优先选用；若某账号配额不足，自动切到下一个有额度的账号。
