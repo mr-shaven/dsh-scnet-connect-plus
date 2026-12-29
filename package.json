@@ -1,6 +1,6 @@
 {
   "name": "dsh-scnet-connect-plus",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "SCNet Connect Plus：免客户端短信/账号密码/API Key 三渠道登录，对齐 DSH 内置 pi-ai 请求构造，含凭据迁移与连通性诊断",
   "type": "module",
   "main": "./lib/index.js",

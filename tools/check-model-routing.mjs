@@ -26,7 +26,7 @@ check('status 暴露 modelAccounts', entry.includes('modelAccounts: (() => {'), 
 check('guardModelStream 不对非 SCNet-Max 提前返回', /const guardModelStream = \(rawStream, modelId\) => \{\s*if \(typeof modelId !== 'string'\) return rawStream;/.test(entry), true);
 check('GLM-5.3-Flash 不再使用提醒重试 hack', entry.includes('GLM_RETRY_NUDGE'), false);
 const modelsSrc = fs.readFileSync(path.join(root, 'lib/scnet-models.js'), 'utf8');
-check('GLM-5.3-Flash 上下文上限 200k', modelsSrc.includes("'glm-5.3-flash': 200_000"), true);
+check('GLM-5.3-Flash 不再设 200k 上下文上限', modelsSrc.includes('MODEL_CONTEXT_CAPS'), false);
 
 console.log('\n2. 设置页展示账号可用额度');
 check('客户端读取 modelAccounts', client.includes('const modelAccounts = (data && data.modelAccounts) || {};'), true);
