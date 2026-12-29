@@ -56,7 +56,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/mr-shaven/dsh-scnet-connect-plus",
-            "commit": "fcba9b3bfbde56153206699c14b1b68b06c46d8f"
+            "commit": "fcba9b3a64ec0b1f855f79dea603ae070d256fcf"
           },
           "engines": {
             "node": "^22.19.0 || >=24.0.0",
