@@ -51,12 +51,12 @@
       },
       "versions": [
         {
-          "version": "1.0.11",
-          "publishTimestamp": 1798522108,
+          "version": "1.0.12",
+          "publishTimestamp": 1798525055,
           "source": {
             "type": "git",
             "url": "https://github.com/mr-shaven/dsh-scnet-connect-plus",
-            "commit": "9f4be4259801c6a6014df07e06af0b58a4b92ede"
+            "commit": "fcba9b3bfbde56153206699c14b1b68b06c46d8f"
           },
           "engines": {
             "node": "^22.19.0 || >=24.0.0",
