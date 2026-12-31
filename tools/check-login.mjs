@@ -61,6 +61,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.includes('/acx/user/users/current-user-info')) {
     if (mode === 'expired-session') return json({ code: '0', data: {} }, { status: 401 });
     if (mode === 'network-session') throw new TypeError('fetch failed');
+    const headers = mode === 'renew-cookie' ? { 'set-cookie': 'jsessionid=js-renewed-303; Path=/' } : undefined;
     return json({
       code: '0',
       data: {
@@ -68,7 +69,7 @@ globalThis.fetch = async (input, init = {}) => {
         userName: currentMockUser.userName,
         mobilephoneNum: currentMockUser.mobilephoneNum,
       },
-    });
+    }, headers ? { headers } : {});
   }
   if (url.includes('/acx/llm/api-key/createActivityApiKey')) {
     if (mode === 'key-rotation') {
@@ -272,6 +273,52 @@ try {
     await reloadedSoft.validate();
     check('无 Key 且会话过期时 phase=expired', reloadedSoft.listAccounts()[0].phase, 'expired');
     check('无 Key 且会话过期时 sessionExpired 不置位', reloadedSoft.listAccounts()[0].sessionExpired, false);
+  }
+
+  console.log('\n7. 会话保活 keepAlive：回写续发 Cookie、清软标记、会话失效不改 phase');
+  {
+    const home = tempHome();
+    const file = path.join(home, 'scnet-connect-plus-session.json');
+    fs.writeFileSync(file, JSON.stringify({
+      version: 2,
+      preferredAccountId: '303',
+      accounts: [{
+        id: '303',
+        cookies: { jsessionid: 'js-303', Token: 'tok-303' },
+        apiKey: 'sk-expired-3033333333',
+        account: { userId: '303', userName: 'accC' },
+        phase: 'authorized',
+        sessionExpired: true,
+        expiresAt: '2020-01-01T00:00:00.000Z',
+      }],
+    }));
+    currentMockUser = { id: 303, userName: 'accC', mobilephoneNum: '138****0303', apiKey: 'sk-refreshed-3333333333' };
+    const login = createLoginManager({ env: { DSH_HOME: home } });
+
+    // 会话仍过期时 keepAlive 如实返回失败，但不改 phase、不清 Key
+    mode = 'expired-session';
+    const failed = await login.keepAlive(undefined, '303');
+    check('会话过期时 keepAlive ok=false', failed.ok, false);
+    check('会话过期时 keepAlive 保留 phase=authorized', login.listAccounts()[0].phase, 'authorized');
+    check('会话过期时 keepAlive 保留 Key', login.currentKey('303'), 'sk-expired-3033333333');
+
+    // 会话恢复且平台续发 Cookie：回写 Cookie、重取临期 Key、清软标记
+    mode = 'renew-cookie';
+    const ok = await login.keepAlive(undefined, '303');
+    check('会话恢复时 keepAlive ok=true', ok.ok, true);
+    check('keepAlive 标记已重取 Key', ok.renewed, true);
+    check('keepAlive 回写续发 Cookie', login.currentCookies('303').jsessionid, 'js-renewed-303');
+    check('keepAlive 重取 Key', login.currentKey('303'), 'sk-refreshed-3333333333');
+    check('keepAlive 清除 sessionExpired', login.listAccounts()[0].sessionExpired, false);
+    check('keepAlive 保持 authorized', login.listAccounts()[0].phase, 'authorized');
+    const reloaded = createLoginManager({ env: { DSH_HOME: home } });
+    check('重启后 Cookie 续期落盘', reloaded.currentCookies('303').jsessionid, 'js-renewed-303');
+    check('重启后软标记保持已清除', reloaded.listAccounts()[0].sessionExpired, false);
+
+    // 无账号时保活返回 no-session
+    await reloaded.signOut();
+    const empty = await reloaded.keepAlive();
+    check('无账号 keepAlive reason=no-session', empty.reason, 'no-session');
   }
 } finally {
   globalThis.fetch = realFetch;

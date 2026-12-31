@@ -279,3 +279,36 @@ assert.equal(
   'LoginGroup does not auto-expand login form for sessionExpired account',
 );
 console.log('SessionExpired amber badge and renew-session button checks passed.');
+
+for (const multi of [false, true]) {
+  const kaTree = benefitsComponent.type({
+    data: {
+      benefits: {
+        available: true,
+        keepalive: { intervalHours: 8, jitterMinutes: 120 },
+        accounts: (multi ? ['a', 'b'] : ['a']).map((accountId) => ({
+          accountId,
+          activities: [],
+          ...(accountId === 'a' ? { reason: 'expired', sessionExpired: true } : {}),
+        })),
+      },
+    },
+  });
+  const kaNodes = elements(kaTree);
+  const kaCard = kaNodes.find((node) => node.props?.key === 'keepalive-card');
+  assert.ok(kaCard, `keepalive-card renders in ${multi ? 'multi' : 'single'}-account mode`);
+  const numberInputs = elements(kaCard).filter((node) => node.type === 'input' && node.props?.type === 'number');
+  assert.equal(numberInputs.length, 2, 'keepalive-card has 2 number inputs');
+  for (const input of numberInputs) {
+    assert.ok(input.props?.style?.border, 'keepalive input includes border style from styles.input');
+    assert.ok(input.props?.['aria-label'], 'keepalive input includes aria-label');
+  }
+  if (multi) {
+    const amberBadge = kaNodes.find(
+      (node) => node.type === 'span' && node.children?.includes('会话已过期 · Key 仍有效'),
+    );
+    assert.ok(amberBadge, 'BenefitsGroup shows sessionExpired badge even when reason === expired');
+    assert.equal(amberBadge.props.style.color, '#d97706', 'BenefitsGroup sessionExpired badge is amber');
+  }
+}
+console.log('Keepalive card (single/multi) rendering checks passed.');

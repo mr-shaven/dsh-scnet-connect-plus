@@ -56,5 +56,23 @@ check('rebuild 调用 registration.replace([PROVIDER_ID])', () =>
   assert.match(source, /const rebuild = \(\) => \{[\s\S]{0,400}registration\.replace\(\[PROVIDER_ID\]\)/),
 );
 
+console.log('\n5. 会话保活定时器与 401 自愈契约');
+check('注册 /accounts/keepalive 路由且校验非法参数返回 400', () => {
+  assert.match(source, /route\('\/accounts\/keepalive'/);
+  assert.match(source, /validateKeepaliveInput\(body\)/);
+  assert.match(source, /sendJson\(res, 400, \{ ok: false, error: validated\.error, status \}\)/);
+});
+check('scheduleKeepalive 对 setTimeout 延时做 32 位上限保护', () => {
+  assert.match(source, /const MAX_KEEPALIVE_TIMEOUT_MS = 2_147_483_647;/);
+  assert.match(source, /Math\.min\(MAX_KEEPALIVE_TIMEOUT_MS, Math\.max\(0, earliest - now\)\)/);
+});
+check('onUnauthorized 避开 suspended 与静态配置 apiKey', () => {
+  const start = source.indexOf('onUnauthorized:');
+  const block = source.slice(start, start + 500);
+  assert.ok(start > 0, '找不到 onUnauthorized');
+  assert.match(block, /if \(suspended\) return undefined;/);
+  assert.match(block, /if \(!routedAccountId && typeof options\.apiKey === 'string' && options\.apiKey\.trim\(\)\)/);
+});
+
 console.log(failures === 0 ? '\n结论：全部通过' : `\n结论：${failures} 项失败`);
 process.exitCode = failures === 0 ? 0 : 1;

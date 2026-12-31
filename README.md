@@ -51,10 +51,11 @@
    - provider：`scnet-plus`；路由前缀：`/plugins/dsh-scnet-connect-plus`。
    - 会话：`scnet-connect-plus-session.json`；API Key：`scnet-connect-plus-api-key.json`；状态/偏好/用量/网关模型缓存均带 `plus` 前缀。
 
-11. **会话过期不连坐缓存 Key + 网关 401 自愈**（1.0.13 起，定点移植上游 v2.5.0 方案 A）
+11. **会话过期不连坐缓存 Key + 网关 401 自愈 + 会话保活**（1.0.13/1.0.14 起，定点移植上游 v2.5.0 方案 A + B）
     - `validateSingle` / `ensureKey` 遇平台会话失效但缓存 Key 仍在时，不再标 `phase: 'expired'`、不清 Key，改为 `phase: 'authorized'` + `sessionExpired: true` 软标记（落盘、重启保持）；网络抖动同样不连坐现有 Key。
     - 网关返回 401 时由 `onUnauthorized` 清缓存 Key（保留 Cookie）→ 重取一次 → 换 `Authorization` 重发本请求一次；拿不到新 Key 才原样返回 401。
     - 账号路由 `usable` 判定改为「有 Key 且未 expired，有 Cookie 或 sessionExpired」，配合设置页琥珀色「会话已过期 · Key 仍有效」提示与「续期会话」按钮。
+    - 会话保活定时器（1.0.14）：每账号独立在「基准 12h ± 波动 240min」内随机续期，回写平台续发 Cookie、Key 临期重取、恢复后清软标记；设置页新增「会话保活」卡片（`POST /plugins/dsh-scnet-connect-plus/accounts/keepalive`），偏好持久化在 `scnet-connect-plus-preferences.json`，定时器 unref 并带 32 位延时上限保护。
 
 ## 致谢与上游文档
 

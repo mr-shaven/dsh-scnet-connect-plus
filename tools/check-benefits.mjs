@@ -19,6 +19,7 @@ import {
   isRealNameRequiredMessage,
   modelFreeBalance,
   msUntilNextShanghaiMidnight,
+  normalizeKeepalive,
   normalizeAccountRoutingMode,
   parseClaimedStatus,
   REAL_NAME_REQUIRED_MESSAGE,
@@ -26,6 +27,7 @@ import {
   safeActivityLink,
   selectAccountForScnetMax,
   shanghaiDateKey,
+  validateKeepaliveInput,
 } from '../lib/scnet-benefits.js';
 
 let failures = 0;
@@ -938,6 +940,26 @@ try {
     assert.equal(snap.routing.selectedAccountId, 'A');
     assert.equal(snap.routing.reason, 'fallback-unknown-credits');
     softMgr.dispose();
+  });
+
+  await check('keepalive 参数归一化/校验与 setKeepalive', async () => {
+    assert.deepEqual(normalizeKeepalive(undefined), { intervalHours: 12, jitterMinutes: 240 });
+    assert.deepEqual(normalizeKeepalive({ intervalHours: 8.9, jitterMinutes: 30.5 }), { intervalHours: 8, jitterMinutes: 30 });
+    assert.deepEqual(normalizeKeepalive({ intervalHours: 0, jitterMinutes: 2000 }), { intervalHours: 12, jitterMinutes: 240 });
+    assert.equal(validateKeepaliveInput({ intervalHours: 720, jitterMinutes: 1440 }).ok, true);
+    assert.equal(validateKeepaliveInput({ intervalHours: 721, jitterMinutes: 60 }).ok, false);
+    assert.equal(validateKeepaliveInput({ intervalHours: 12, jitterMinutes: -1 }).ok, false);
+    assert.equal(validateKeepaliveInput({ intervalHours: 12, jitterMinutes: 1441 }).ok, false);
+
+    const kaMgr = createBenefitsManager({
+      getAccounts: () => [],
+      keepalive: { intervalHours: 6, jitterMinutes: 60 },
+      enableTimer: false,
+    });
+    assert.deepEqual(kaMgr.snapshot().keepalive, { intervalHours: 6, jitterMinutes: 60 });
+    assert.deepEqual(kaMgr.setKeepalive({ intervalHours: 24, jitterMinutes: 120 }), { intervalHours: 24, jitterMinutes: 120 });
+    assert.deepEqual(kaMgr.snapshot().keepalive, { intervalHours: 24, jitterMinutes: 120 });
+    kaMgr.dispose();
   });
 
   manager.dispose();

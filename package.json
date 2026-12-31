@@ -1,7 +1,7 @@
 {
   "name": "dsh-scnet-connect-plus",
-  "version": "1.0.13",
-  "description": "SCNet provider for DSH with SMS/password/API Key login, real-name claim adaptation, key-priority 401 recovery, pi-ai 1.11 compat fix, connectivity diagnostics and upstream session import.",
+  "version": "1.0.14",
+  "description": "SCNet provider for DSH with SMS/password/API Key login, real-name claim adaptation, key-priority 401 recovery, session keepalive, pi-ai 1.11 compat fix, connectivity diagnostics and upstream session import.",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
