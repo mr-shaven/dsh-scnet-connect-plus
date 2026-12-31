@@ -913,6 +913,33 @@ try {
     assert.equal(res.credits.totalRecords, 3);
   });
 
+  await check('sessionExpired 账号保留 Key 时仍可作为兜底路由', async () => {
+    globalThis.fetch = async () => jsonResponse({ code: '401', msg: '用户未登录!' }, 401);
+    const softMgr = createBenefitsManager({
+      getAccounts: () => [
+        {
+          id: 'A',
+          label: '会话过期但Key仍有效',
+          preferred: true,
+          phase: 'authorized',
+          sessionExpired: true,
+          hasKey: true,
+          cookies: { jsessionid: 's-A', Token: 'tok-A' },
+        },
+      ],
+      enableTimer: false,
+    });
+    await softMgr.refresh();
+    const snap = softMgr.snapshot();
+    assert.equal(snap.accounts[0].reason, 'expired');
+    assert.equal(snap.accounts[0].sessionExpired, true);
+    assert.equal(snap.accounts[0].hasKey, true);
+    assert.equal(snap.accounts[0].usable, true);
+    assert.equal(snap.routing.selectedAccountId, 'A');
+    assert.equal(snap.routing.reason, 'fallback-unknown-credits');
+    softMgr.dispose();
+  });
+
   manager.dispose();
 } finally {
   globalThis.fetch = originalFetch;

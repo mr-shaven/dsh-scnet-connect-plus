@@ -60,6 +60,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.includes('/acx/user/users/current-user-info')) {
     if (mode === 'expired-session') return json({ code: '0', data: {} }, { status: 401 });
+    if (mode === 'network-session') throw new TypeError('fetch failed');
     return json({
       code: '0',
       data: {
@@ -207,7 +208,7 @@ try {
     check('phase 回到 idle', reloaded.snapshot().phase, 'idle');
   }
 
-  console.log('\n6. 检查登录时为过期模型 Key 换新，并区分平台会话过期');
+  console.log('\n6. 检查登录时为过期模型 Key 换新，会话过期保留 Key（软标记）并支持 401 失效');
   {
     const home = tempHome();
     const file = path.join(home, 'scnet-connect-plus-session.json');
@@ -222,15 +223,55 @@ try {
     fs.writeFileSync(file, JSON.stringify({ version: 2, preferredAccountId: '303', accounts: [expiredKeyAccount] }));
     const login = createLoginManager({ env: { DSH_HOME: home } });
     mode = 'key-rotation';
+    currentMockUser = { id: 303, userName: 'accC', mobilephoneNum: '138****0303', apiKey: 'sk-refreshed-3333333333' };
     const refreshed = await login.validate();
     check('有效平台会话校验成功', refreshed.ok, true);
     check('过期 Key 已换新', login.currentKey('303'), 'sk-refreshed-3333333333');
     check('新 Key 有效期已更新', Date.parse(login.listAccounts()[0].expiresAt) > Date.now(), true);
 
+    // 瞬时网络抖动不应打 sessionExpired 软标记，也不破坏现有 Key
+    mode = 'network-session';
+    const netValidate = await login.validate();
+    check('网络异常返回 ok=false', netValidate.ok, false);
+    check('网络异常不打 sessionExpired', login.listAccounts()[0].sessionExpired, false);
+    check('网络异常保留现有 phase=authorized', login.listAccounts()[0].phase, 'authorized');
+    check('网络异常保留现有 Key', login.currentKey('303'), 'sk-refreshed-3333333333');
+    const netEnsure = await login.ensureKey(undefined, '303');
+    check('ensureKey 网络异常仍返回现有 Key', netEnsure, 'sk-refreshed-3333333333');
+    check('ensureKey 网络异常不打 sessionExpired', login.listAccounts()[0].sessionExpired, false);
+
+    // 平台会话 401：有缓存 Key 时保留 phase=authorized + sessionExpired=true（重启保持）
     mode = 'expired-session';
     const expired = await login.validate();
     check('平台会话 401 明确识别过期', expired.results[0].reason, 'expired');
-    check('平台会话过期写入账号 phase', login.listAccounts()[0].phase, 'expired');
+    check('有缓存 Key 时保持 phase=authorized', login.listAccounts()[0].phase, 'authorized');
+    check('有缓存 Key 时设置 sessionExpired=true', login.listAccounts()[0].sessionExpired, true);
+    check('有缓存 Key 时保留 Key 不清空', login.currentKey('303'), 'sk-refreshed-3333333333');
+    check('ensureKey 在会话过期时仍返回缓存 Key', await login.ensureKey(undefined, '303'), 'sk-refreshed-3333333333');
+    const reloadedSoft = createLoginManager({ env: { DSH_HOME: home } });
+    const accId = reloadedSoft.listAccounts()[0].id;
+    check('重启后 sessionExpired 软标记保持', reloadedSoft.listAccounts()[0].sessionExpired, true);
+    check('重启后仍保持 authorized', reloadedSoft.listAccounts()[0].phase, 'authorized');
+
+    // invalidateKey：网关 401 后清空 Key 且置 phase=failed
+    await reloadedSoft.invalidateKey(undefined, accId);
+    check('invalidateKey 清空 apiKey', reloadedSoft.currentKey(accId), undefined);
+    check('invalidateKey 置 phase=failed', reloadedSoft.listAccounts()[0].phase, 'failed');
+    check('invalidateKey 清除 sessionExpired', reloadedSoft.listAccounts()[0].sessionExpired, false);
+
+    // 会话恢复后 ensureKey 重取新 Key 并清软标记
+    mode = 'key-rotation';
+    const recovered = await reloadedSoft.ensureKey(undefined, accId);
+    check('ensureKey 重取新 Key', recovered, 'sk-refreshed-3333333333');
+    check('恢复后 phase=authorized', reloadedSoft.listAccounts()[0].phase, 'authorized');
+    check('恢复后 sessionExpired 已清除', reloadedSoft.listAccounts()[0].sessionExpired, false);
+
+    // 无 Key 时会话过期仍按旧语义标 expired、要求重登
+    await reloadedSoft.invalidateKey(undefined, accId);
+    mode = 'expired-session';
+    await reloadedSoft.validate();
+    check('无 Key 且会话过期时 phase=expired', reloadedSoft.listAccounts()[0].phase, 'expired');
+    check('无 Key 且会话过期时 sessionExpired 不置位', reloadedSoft.listAccounts()[0].sessionExpired, false);
   }
 } finally {
   globalThis.fetch = realFetch;

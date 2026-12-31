@@ -217,3 +217,65 @@ const configBadgeNodes = elements(
 );
 assert.ok(configBadgeNodes.some((node) => node.children?.includes('配置 apiKey')));
 console.log('First-run unauthenticated UI suppression checks passed.');
+
+const softExpiredBenefitsData = {
+  data: {
+    benefits: {
+      available: true,
+      accounts: [
+        {
+          accountId: 'a',
+          label: 'acc-a',
+          activities: [],
+          reason: 'expired',
+          sessionExpired: true,
+        },
+        {
+          accountId: 'b',
+          label: 'acc-b',
+          activities: [],
+        },
+      ],
+    },
+  },
+};
+const softExpiredBenefitsNodes = elements(benefitsComponent.type(softExpiredBenefitsData));
+const softExpiredBenefitsBadge = softExpiredBenefitsNodes.find(
+  (node) => node.type === 'span' && node.children?.includes('会话已过期 · Key 仍有效'),
+);
+assert.ok(softExpiredBenefitsBadge, 'BenefitsGroup shows sessionExpired badge even when reason === expired');
+assert.equal(softExpiredBenefitsBadge.props.style.color, '#d97706', 'BenefitsGroup sessionExpired badge is amber');
+
+const softExpiredLoginData = {
+  registered: true,
+  credential: { source: 'login', maskedKey: 'sk-…' },
+  login: {
+    phase: 'authorized',
+    accounts: [
+      {
+        id: 'acc-1',
+        label: 'acc-one',
+        preferred: true,
+        phase: 'authorized',
+        sessionExpired: true,
+        maskedKey: 'sk-…',
+      },
+    ],
+  },
+};
+const softExpiredLoginNodes = elements(loginComponent.type({ data: softExpiredLoginData }));
+const softExpiredBadge = softExpiredLoginNodes.find(
+  (node) => node.type === 'span' && node.children?.includes('会话已过期 · Key 仍有效'),
+);
+assert.ok(softExpiredBadge, 'LoginGroup renders sessionExpired badge');
+assert.equal(softExpiredBadge.props.style.color, '#d97706', 'LoginGroup sessionExpired badge is amber');
+assert.ok(
+  softExpiredLoginNodes.some((node) => node.type === 'button' && node.children?.includes('续期会话')),
+  'LoginGroup shows renew session button for sessionExpired account',
+);
+assert.equal(
+  softExpiredLoginNodes.some((node) => node.props?.key === 'form-panel'),
+  false,
+  'LoginGroup does not auto-expand login form for sessionExpired account',
+);
+console.log('SessionExpired amber badge and renew-session button checks passed.');
